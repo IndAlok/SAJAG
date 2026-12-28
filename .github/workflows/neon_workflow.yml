@@ -14,6 +14,8 @@ concurrency:
 jobs:
   setup:
     name: Setup
+    # dependabot has no access to the neon key.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     outputs:
       branch: ${{ steps.branch_name.outputs.current_branch }}
     runs-on: ubuntu-latest
