@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { auth } from '../config/firebase';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 const ENABLE_MOCK_DATA = import.meta.env.VITE_ENABLE_MOCK_DATA === 'true';
@@ -12,8 +13,10 @@ const api = axios.create({
 });
 
 api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('sajag_token');
+  async (config) => {
+    // a firebase token runs out after an hour, this renews it when needed.
+    const freshToken = await auth.currentUser?.getIdToken().catch(() => null);
+    const token = freshToken || localStorage.getItem('sajag_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }

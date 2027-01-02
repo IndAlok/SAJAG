@@ -7,7 +7,7 @@ const {
   updateProgram,
   deleteProgram,
 } = require('../controllers/programController');
-const { protect } = require('../middleware/authMiddleware');
+const { protect, optionalUser } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
@@ -19,8 +19,8 @@ const createProgramValidation = [
   body('address').trim().notEmpty().withMessage('Address is required'),
 ];
 
-router.get('/', getPrograms);
-router.get('/:id', getProgram);
+router.get('/', optionalUser, getPrograms);
+router.get('/:id', optionalUser, getProgram);
 
 router.post('/', protect, createProgramValidation, createProgram);
 router.put('/:id', protect, updateProgram);

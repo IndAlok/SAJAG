@@ -10,7 +10,7 @@ const register = async (req, res) => {
       return res.status(400).json({ success: false, errors: errors.array() });
     }
 
-    const { name, email, password, organization, role } = req.body;
+    const { name, email, password, organization } = req.body;
 
     const existingUser = await prisma.user.findUnique({
       where: { email: email.toLowerCase() },
@@ -32,7 +32,6 @@ const register = async (req, res) => {
         email: email.toLowerCase(),
         password: hashedPassword,
         organization,
-        role: role || 'Official',
       },
     });
 

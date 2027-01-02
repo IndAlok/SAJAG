@@ -52,7 +52,7 @@ export const bulkDeleteTrainings = createAsyncThunk(
   async (ids, { rejectWithValue }) => {
     try {
       const result = await trainingsService.bulkDeleteTrainings(ids);
-      return { deletedIds: ids, ...result };
+      return { deletedIds: result.doneIds, ...result };
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Bulk delete failed');
     }
@@ -64,7 +64,7 @@ export const bulkUpdateStatus = createAsyncThunk(
   async ({ ids, status }, { rejectWithValue }) => {
     try {
       const result = await trainingsService.bulkUpdateStatus(ids, status);
-      return { updatedIds: ids, status, ...result };
+      return { updatedIds: result.doneIds, status, ...result };
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Bulk status update failed');
     }

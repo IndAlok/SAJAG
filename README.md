@@ -68,8 +68,11 @@ npm install
 ```bash
 cd SAJAG_Backend
 npm run db:push
+read -rs SEED_ADMIN_PASSWORD && export SEED_ADMIN_PASSWORD
 npm run db:seed
 ```
+
+The seed creates the admin account with the password you type (at least 12 characters). It stops when the database already has programs; `SEED_RESET=true` deletes and replaces them.
 
 ### Run Development Servers
 
@@ -84,7 +87,7 @@ npm run dev
 Open http://localhost:5173
 
 ### Demo Access
-Click "Demo Login (Admin)" on the login page for immediate access with full administrative privileges.
+Click "Demo Login (Admin)" on the login page to look around. Saving changes needs an account on the backend.
 
 ---
 
@@ -116,11 +119,15 @@ Click "Demo Login (Admin)" on the login page for immediate access with full admi
 | DATABASE_URL | PostgreSQL connection string with ?sslmode=require |
 | JWT_SECRET | Secure random string |
 | NODE_ENV | production |
+| FRONTEND_URL | https://your-app.vercel.app |
+| FIREBASE_PROJECT_ID | Same as VITE_FIREBASE_PROJECT_ID |
+| GEMINI_API_KEY | Key for the assistant |
 
 6. Run database initialization locally before first deployment:
 ```bash
 cd SAJAG_Backend
 npm run db:push
+read -rs SEED_ADMIN_PASSWORD && export SEED_ADMIN_PASSWORD
 npm run db:seed
 ```
 
@@ -135,10 +142,13 @@ npm run db:seed
 | GET | /api/auth/me | Current user info |
 | GET | /api/programs | List training programs |
 | POST | /api/programs | Create program |
-| PUT | /api/programs/:id | Update program |
-| DELETE | /api/programs/:id | Delete program |
+| PUT | /api/programs/:id | Update program (creator or admin) |
+| DELETE | /api/programs/:id | Delete program (creator or admin) |
 | GET | /api/partners | List training partners |
-| POST | /api/partners | Create partner |
+| POST | /api/partners | Create partner (admin) |
+| PUT | /api/partners/:id | Update partner (admin) |
+| DELETE | /api/partners/:id | Delete partner (admin) |
+| POST | /api/ai/chat | Ask the assistant (signed in) |
 | GET | /api/analytics/stats | Dashboard statistics |
 | GET | /api/health | Health check |
 
@@ -152,7 +162,6 @@ VITE_API_BASE_URL=http://localhost:5000/api
 VITE_FIREBASE_API_KEY=your_api_key
 VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=your-project-id
-VITE_GEMINI_API_KEY=your_gemini_key
 ```
 
 ### Backend (.env)
@@ -161,6 +170,9 @@ DATABASE_URL=postgresql://user:pass@host/db?sslmode=require
 JWT_SECRET=your_secure_secret
 PORT=5000
 NODE_ENV=development
+FRONTEND_URL=http://localhost:5173
+FIREBASE_PROJECT_ID=your-project-id
+GEMINI_API_KEY=your_gemini_key
 ```
 
 ---

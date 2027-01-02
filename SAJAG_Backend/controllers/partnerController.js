@@ -1,21 +1,22 @@
 const { validationResult } = require('express-validator');
 const prisma = require('../config/db');
+const { getPagination } = require('../utils/pagination');
+const { partnerView } = require('../utils/partnerView');
 
 const getPartners = async (req, res) => {
   try {
-    const { type, page = 1, limit = 50 } = req.query;
+    const { type } = req.query;
+    const { page, limit, skip } = getPagination(req.query, 50);
 
     const where = {};
     if (type) where.type = type;
-
-    const skip = (parseInt(page) - 1) * parseInt(limit);
 
     const [partners, total] = await Promise.all([
       prisma.trainingPartner.findMany({
         where,
         orderBy: { name: 'asc' },
         skip,
-        take: parseInt(limit),
+        take: limit,
         include: {
           _count: {
             select: { programs: true },
@@ -25,7 +26,7 @@ const getPartners = async (req, res) => {
       prisma.trainingPartner.count({ where }),
     ]);
 
-    const formattedPartners = partners.map(p => ({
+    const formattedPartners = partners.map(p => partnerView({
       id: p.id,
       name: p.name,
       type: p.type,
@@ -35,16 +36,16 @@ const getPartners = async (req, res) => {
       address: p.address,
       programsCount: p._count.programs,
       createdAt: p.createdAt,
-    }));
+    }, req.user));
 
     res.json({
       success: true,
       data: formattedPartners,
       pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
+        page,
+        limit,
         total,
-        pages: Math.ceil(total / parseInt(limit)),
+        pages: Math.ceil(total / limit),
       },
     });
   } catch (error) {
@@ -75,7 +76,7 @@ const getPartner = async (req, res) => {
     res.json({
       success: true,
       data: {
-        ...partner,
+        ...partnerView(partner, req.user),
         programsCount: partner._count.programs,
       },
     });
