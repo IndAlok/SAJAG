@@ -203,12 +203,23 @@ const partnerData = [
 ];
 
 async function main() {
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  if (!password || password.length < 12) {
+    throw new Error('set SEED_ADMIN_PASSWORD to at least 12 characters');
+  }
+
+  // also covers a local run against the live database.
+  const reset = process.env.SEED_RESET === 'true';
+  if (!reset && await prisma.trainingProgram.count() > 0) {
+    throw new Error('the database already has programs, set SEED_RESET=true to replace them');
+  }
+
   const salt = await bcrypt.genSalt(10);
-  const hashedPassword = await bcrypt.hash('admin123', salt);
+  const hashedPassword = await bcrypt.hash(password, salt);
 
   const admin = await prisma.user.upsert({
     where: { email: 'admin@ndma.gov.in' },
-    update: {},
+    update: { password: hashedPassword },
     create: {
       name: 'NDMA Admin',
       email: 'admin@ndma.gov.in',
@@ -273,7 +284,8 @@ async function main() {
 
 main()
   .catch((e) => {
-    process.exit(1);
+    console.error(e.message);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await prisma.$disconnect();
