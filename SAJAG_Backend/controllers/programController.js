@@ -1,9 +1,23 @@
 const { validationResult } = require('express-validator');
 const prisma = require('../config/db');
+const { getPagination } = require('../utils/pagination');
+const { partnerView } = require('../utils/partnerView');
+
+const SORT_FIELDS = ['title', 'theme', 'status', 'state', 'district', 'startDate', 'endDate', 'participants', 'feedbackScore', 'createdAt', 'updatedAt'];
+
+const canChange = (user, program) => user.role === 'Admin' || program.createdById === user.id;
+
+const refuseChange = (res) => res.status(403).json({
+  success: false,
+  message: 'Only the creator or an admin can change this program',
+});
 
 const getPrograms = async (req, res) => {
   try {
-    const { status, theme, state, district, partnerId, page = 1, limit = 10, sort = 'createdAt', order = 'desc' } = req.query;
+    const { status, theme, state, district, partnerId } = req.query;
+    const { page, limit, skip } = getPagination(req.query, 10);
+    const sort = SORT_FIELDS.includes(req.query.sort) ? req.query.sort : 'createdAt';
+    const order = req.query.order === 'asc' ? 'asc' : 'desc';
 
     const where = {};
     if (status) where.status = status;
@@ -11,8 +25,6 @@ const getPrograms = async (req, res) => {
     if (state) where.state = state;
     if (district) where.district = district;
     if (partnerId) where.partnerId = partnerId;
-
-    const skip = (parseInt(page) - 1) * parseInt(limit);
 
     const [programs, total] = await Promise.all([
       prisma.trainingProgram.findMany({
@@ -22,12 +34,12 @@ const getPrograms = async (req, res) => {
             select: { id: true, name: true, type: true },
           },
           createdBy: {
-            select: { id: true, name: true, email: true },
+            select: { id: true, name: true, email: Boolean(req.user) },
           },
         },
         orderBy: { [sort]: order },
         skip,
-        take: parseInt(limit),
+        take: limit,
       }),
       prisma.trainingProgram.count({ where }),
     ]);
@@ -57,10 +69,10 @@ const getPrograms = async (req, res) => {
       success: true,
       data: formattedPrograms,
       pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
+        page,
+        limit,
         total,
-        pages: Math.ceil(total / parseInt(limit)),
+        pages: Math.ceil(total / limit),
       },
     });
   } catch (error) {
@@ -76,7 +88,7 @@ const getProgram = async (req, res) => {
       include: {
         partner: true,
         createdBy: {
-          select: { id: true, name: true, email: true },
+          select: { id: true, name: true, email: Boolean(req.user) },
         },
       },
     });
@@ -89,6 +101,7 @@ const getProgram = async (req, res) => {
       success: true,
       data: {
         ...program,
+        partner: partnerView(program.partner, req.user),
         location: program.latitude && program.longitude ? { lat: program.latitude, lon: program.longitude } : null,
         partnerName: program.partner?.name,
         partnerType: program.partner?.type,
@@ -159,6 +172,8 @@ const updateProgram = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Program not found' });
     }
 
+    if (!canChange(req.user, existing)) return refuseChange(res);
+
     const updateData = {};
     if (title !== undefined) updateData.title = title;
     if (theme !== undefined) updateData.theme = theme;
@@ -209,6 +224,8 @@ const deleteProgram = async (req, res) => {
     if (!existing) {
       return res.status(404).json({ success: false, message: 'Program not found' });
     }
+
+    if (!canChange(req.user, existing)) return refuseChange(res);
 
     await prisma.trainingProgram.delete({
       where: { id: req.params.id },

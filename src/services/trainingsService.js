@@ -25,24 +25,31 @@ export const deleteTraining = async (id) => {
   return response.data;
 };
 
+const summarize = (ids, results) => {
+  const doneIds = ids.filter((_, i) => results[i].status === 'fulfilled');
+  const failure = results.find(r => r.status === 'rejected')?.reason;
+
+  return {
+    doneIds,
+    succeeded: doneIds.length,
+    failed: ids.length - doneIds.length,
+    total: ids.length,
+    message: failure && (failure.response?.data?.message || failure.message),
+  };
+};
+
 export const bulkDeleteTrainings = async (ids) => {
   const results = await Promise.allSettled(
     ids.map(id => deleteTraining(id))
   );
-  
-  const succeeded = results.filter(r => r.status === 'fulfilled').length;
-  const failed = results.filter(r => r.status === 'rejected').length;
-  
-  return { succeeded, failed, total: ids.length };
+
+  return summarize(ids, results);
 };
 
 export const bulkUpdateStatus = async (ids, status) => {
   const results = await Promise.allSettled(
     ids.map(id => updateTraining(id, { status }))
   );
-  
-  const succeeded = results.filter(r => r.status === 'fulfilled').length;
-  const failed = results.filter(r => r.status === 'rejected').length;
-  
-  return { succeeded, failed, total: ids.length };
+
+  return summarize(ids, results);
 };

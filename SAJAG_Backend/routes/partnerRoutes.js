@@ -7,7 +7,7 @@ const {
   updatePartner,
   deletePartner,
 } = require('../controllers/partnerController');
-const { protect } = require('../middleware/authMiddleware');
+const { protect, admin, optionalUser } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
@@ -16,11 +16,11 @@ const partnerValidation = [
   body('type').trim().notEmpty().withMessage('Partner type is required'),
 ];
 
-router.get('/', getPartners);
-router.get('/:id', getPartner);
+router.get('/', optionalUser, getPartners);
+router.get('/:id', optionalUser, getPartner);
 
-router.post('/', protect, partnerValidation, createPartner);
-router.put('/:id', protect, updatePartner);
-router.delete('/:id', protect, deletePartner);
+router.post('/', protect, admin, partnerValidation, createPartner);
+router.put('/:id', protect, admin, updatePartner);
+router.delete('/:id', protect, admin, deletePartner);
 
 module.exports = router;

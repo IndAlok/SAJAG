@@ -188,7 +188,8 @@ const TrainingsPage = () => {
     if (window.confirm(`Are you sure you want to delete ${selectionModel.length} trainings?`)) {
       try {
         const result = await dispatch(bulkDeleteTrainings(selectionModel)).unwrap();
-        toast.success(`${result.succeeded} trainings deleted`);
+        if (result.succeeded) toast.success(`${result.succeeded} trainings deleted`);
+        if (result.failed) toast.error(`${result.failed} trainings not deleted: ${result.message}`);
         setSelectionModel([]);
       } catch (error) {
         toast.error(error || 'Bulk delete failed');
@@ -199,7 +200,8 @@ const TrainingsPage = () => {
   const handleBulkStatusUpdate = async (newStatus) => {
     try {
       const result = await dispatch(bulkUpdateStatus({ ids: selectionModel, status: newStatus })).unwrap();
-      toast.success(`${result.succeeded} trainings updated to ${newStatus}`);
+      if (result.succeeded) toast.success(`${result.succeeded} trainings updated to ${newStatus}`);
+      if (result.failed) toast.error(`${result.failed} trainings not updated: ${result.message}`);
       setSelectionModel([]);
     } catch (error) {
       toast.error(error || 'Status update failed');
