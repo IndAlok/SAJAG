@@ -9,23 +9,10 @@ require('./config/db');
 
 const app = express();
 
+// render puts one proxy in front of the app.
+app.set('trust proxy', 1);
+
 app.use(morgan('combined'));
-app.use((req, res, next) => {
-  const start = Date.now();
-  console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
-  console.log('Headers:', JSON.stringify(req.headers, null, 2));
-  if (Object.keys(req.body || {}).length) {
-    console.log('Body:', JSON.stringify(req.body, null, 2));
-  }
-  const originalSend = res.send.bind(res);
-  res.send = (body) => {
-    const duration = Date.now() - start;
-    console.log(`[${new Date().toISOString()}] Response ${res.statusCode} (${duration}ms)`);
-    console.log('Response Body:', typeof body === 'object' ? JSON.stringify(body, null, 2) : body);
-    return originalSend(body);
-  };
-  next();
-});
 
 app.use(cors({
   origin: process.env.FRONTEND_URL,
@@ -43,6 +30,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/programs', require('./routes/programRoutes'));
 app.use('/api/partners', require('./routes/partnerRoutes'));
 app.use('/api/analytics', require('./routes/analyticsRoutes'));
+app.use('/api/ai', require('./routes/aiRoutes'));
 
 app.get('/', (req, res) => {
   res.json({
@@ -54,6 +42,7 @@ app.get('/', (req, res) => {
       programs: '/api/programs',
       partners: '/api/partners',
       analytics: '/api/analytics',
+      ai: '/api/ai',
     },
   });
 });
@@ -76,6 +65,7 @@ app.get('/api', (req, res) => {
       programs: '/api/programs',
       partners: '/api/partners',
       analytics: '/api/analytics',
+      ai: '/api/ai',
       health: '/api/health',
     },
   });
